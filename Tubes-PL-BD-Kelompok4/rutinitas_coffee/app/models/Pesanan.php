@@ -4,19 +4,30 @@ class Pesanan extends Model
     protected string $table = 'pesanan';
     protected string $pk = 'id_pesanan';
 
-    private const KASIR = 'SELECT p.*, u.nama AS kasir FROM pesanan p JOIN pengguna u ON u.id_pengguna = p.id_pengguna';
+    // Dasar query pesanan beserta nama kasir (JOIN ke pengguna)
+    private function denganKasir(): QueryBuilder
+    {
+        return QueryBuilder::table('pesanan', 'p')
+            ->select(['p.*', 'u.nama AS kasir'])
+            ->join('pengguna u', 'u.id_pengguna', 'p.id_pengguna');
+    }
 
     public function daftar(?int $userId): array
     {
-        $sql = self::KASIR . ($userId !== null ? ' WHERE p.id_pengguna = :u' : '') . ' ORDER BY p.tanggal DESC, p.id_pesanan DESC LIMIT 100';
-        return Database::query($sql, $userId !== null ? [':u' => $userId] : [])->fetchAll();
+        $q = $this->denganKasir()->orderBy('p.tanggal', 'DESC')->orderBy('p.id_pesanan', 'DESC')->limit(100);
+        if ($userId !== null) $q->where('p.id_pengguna', '=', $userId);
+        return $q->get();
     }
 
     public function detail(int $id): ?array
     {
-        $h = Database::query(self::KASIR . ' WHERE p.id_pesanan = :id', [':id' => $id])->fetch();
+        $h = $this->denganKasir()->where('p.id_pesanan', '=', $id)->first();
         if (!$h) return null;
-        $items = Database::query('SELECT d.*, m.nama_menu FROM detail_pesanan d JOIN menu m ON m.id_menu = d.id_menu WHERE d.id_pesanan = :id', [':id' => $id])->fetchAll();
+        $items = QueryBuilder::table('detail_pesanan', 'd')
+            ->select(['d.*', 'm.nama_menu'])
+            ->join('menu m', 'm.id_menu', 'd.id_menu')
+            ->where('d.id_pesanan', '=', $id)
+            ->get();
         return ['header' => $h, 'items' => $items];
     }
 
@@ -52,6 +63,7 @@ class Pesanan extends Model
     }
 
     // Ringkasan hari ini, bulan ini, tahun ini, dan seluruhnya (jumlah pesanan dan total penjualan)
+    // Tetap SQL langsung karena memakai CASE WHEN dan fungsi tanggal
     public function ringkasan(?int $userId): array
     {
         $periode = [
@@ -69,19 +81,50 @@ class Pesanan extends Model
         return Database::query($sql, $userId !== null ? [':u' => $userId] : [])->fetch();
     }
 
+    // Rekap penjualan per hari
     public function harian(string $a, string $b): array
     {
-        return Database::query('SELECT DATE(tanggal) AS hari, COUNT(*) AS jumlah, SUM(total) AS total FROM pesanan WHERE DATE(tanggal) BETWEEN :a AND :b GROUP BY DATE(tanggal) ORDER BY hari DESC', [':a' => $a, ':b' => $b])->fetchAll();
+        return QueryBuilder::table('pesanan', 'p')
+            ->selectRaw('DATE(p.tanggal) AS hari')
+            ->selectRaw('COUNT(*) AS jumlah')
+            ->selectRaw('SUM(p.total) AS total')
+            ->where('p.tanggal', '>=', "$a 00:00:00")
+            ->where('p.tanggal', '<=', "$b 23:59:59")
+            ->groupBy(['hari'])
+            ->orderBy('hari', 'DESC')
+            ->get();
     }
 
+    // Menu terlaris (JOIN detail_pesanan, pesanan, menu)
     public function terlaris(string $a, string $b): array
     {
-        return Database::query('SELECT m.nama_menu, SUM(d.jumlah) AS qty, SUM(d.subtotal) AS omzet FROM detail_pesanan d JOIN pesanan p ON p.id_pesanan = d.id_pesanan JOIN menu m ON m.id_menu = d.id_menu WHERE DATE(p.tanggal) BETWEEN :a AND :b GROUP BY m.id_menu, m.nama_menu ORDER BY qty DESC LIMIT 50', [':a' => $a, ':b' => $b])->fetchAll();
+        return QueryBuilder::table('detail_pesanan', 'd')
+            ->select(['m.nama_menu'])
+            ->selectRaw('SUM(d.jumlah) AS qty')
+            ->selectRaw('SUM(d.subtotal) AS omzet')
+            ->join('pesanan p', 'p.id_pesanan', 'd.id_pesanan')
+            ->join('menu m', 'm.id_menu', 'd.id_menu')
+            ->where('p.tanggal', '>=', "$a 00:00:00")
+            ->where('p.tanggal', '<=', "$b 23:59:59")
+            ->groupBy(['m.id_menu', 'm.nama_menu'])
+            ->orderBy('qty', 'DESC')
+            ->limit(50)
+            ->get();
     }
 
+    // Penjualan per pengguna (JOIN pesanan dan pengguna)
     public function perKasir(string $a, string $b): array
     {
-        return Database::query('SELECT u.nama, u.role, COUNT(*) AS jumlah, SUM(p.total) AS total FROM pesanan p JOIN pengguna u ON u.id_pengguna = p.id_pengguna WHERE DATE(p.tanggal) BETWEEN :a AND :b GROUP BY u.id_pengguna, u.nama, u.role ORDER BY total DESC', [':a' => $a, ':b' => $b])->fetchAll();
+        return QueryBuilder::table('pesanan', 'p')
+            ->select(['u.nama', 'u.role'])
+            ->selectRaw('COUNT(*) AS jumlah')
+            ->selectRaw('SUM(p.total) AS total')
+            ->join('pengguna u', 'u.id_pengguna', 'p.id_pengguna')
+            ->where('p.tanggal', '>=', "$a 00:00:00")
+            ->where('p.tanggal', '<=', "$b 23:59:59")
+            ->groupBy(['u.id_pengguna', 'u.nama', 'u.role'])
+            ->orderBy('total', 'DESC')
+            ->get();
     }
 
     // Penjualan per bulan di satu tahun, dipisah Cash dan QRIS

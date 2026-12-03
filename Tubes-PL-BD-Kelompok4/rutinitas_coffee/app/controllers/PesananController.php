@@ -27,13 +27,23 @@ class PesananController extends Controller
             'catatan'           => 'max:255',
         ], ['mode_layanan' => 'Mode layanan', 'metode_pembayaran' => 'Metode pembayaran', 'nama_pelanggan' => 'Nama pelanggan', 'catatan' => 'Catatan']);
 
-        $items = [];
-        foreach ((array)($_POST['id_menu'] ?? []) as $i => $idMenu) {
-            $qty = (int)($_POST['jumlah'][$i] ?? 0);
-            if ((int)$idMenu > 0 && $qty > 0) $items[(int)$idMenu] = ($items[(int)$idMenu] ?? 0) + $qty;
+        // Setiap baris item divalidasi lewat Validator, baris yang tidak valid menghasilkan pesan galat
+        $items = []; $galatItem = [];
+        $ids  = array_values((array)($_POST['id_menu'] ?? []));
+        $qtys = array_values((array)($_POST['jumlah'] ?? []));
+        foreach ($ids as $i => $idMenu) {
+            if (trim((string)$idMenu) === '') continue; // baris yang menunya belum dipilih
+            $row = ['id_menu' => trim((string)$idMenu), 'jumlah' => trim((string)($qtys[$i] ?? ''))];
+            $vi = Validator::make($row, [
+                'id_menu' => 'required|numeric|integer',
+                'jumlah'  => 'required|numeric|integer|min:1|max:3',
+            ], ['id_menu' => 'Menu', 'jumlah' => 'Jumlah']);
+            if ($vi->fails()) { $galatItem[] = 'Baris ' . ($i + 1) . ': ' . implode(' ', $vi->errors()); continue; }
+            $items[(int)$row['id_menu']] = ($items[(int)$row['id_menu']] ?? 0) + (int)$row['jumlah'];
         }
         $errors = $v->errors();
-        if (!$items) $errors['items'] = 'Pilih minimal satu menu dengan jumlah yang valid.';
+        if ($galatItem) $errors['items'] = implode(' ', $galatItem);
+        elseif (!$items) $errors['items'] = 'Pilih minimal satu menu dengan jumlah yang valid.';
         if ($errors) { $this->formView($errors, $data); return; }
 
         try {

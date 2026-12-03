@@ -24,7 +24,6 @@ tubes besar pl & basdat kel4
 - **Menu**: status Tersedia atau Kosong; menu Kosong tidak muncul di form Pesanan Baru dan ditolak server.
 - **Pesanan**: rincian tampil sebagai jendela mengambang di daftar pesanan (`pesanan/rincian/ID` mengembalikan JSON).
 - **Laporan**: rekap per hari, menu terlaris, dan kinerja pengguna menampilkan 3 baris teratas, sisanya lewat "Lihat semua".
-- Database baru (6 tabel: pengguna, menu, bahan_baku, pesanan, detail_pesanan, riwayat_stok): cukup `rutinitas_coffee.sql`. Database lama: aplikasi menyesuaikan sendiri saat login (`app/core/Skema.php`), atau jalankan `database/migrasi_gabung_batch_ke_riwayat.sql` sekali.
 - Ambil dan Tambah stok dikirim dari jendela di daftar bahan. Jika input salah, pesan galat tampil di bagian atas halaman.
 
 ## Struktur

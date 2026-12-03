@@ -1,5 +1,5 @@
 <?php
-// Validasi sisi server. Aturan: required|max:n|min:n|numeric|date|in:a,b|unique:tabel,kolom,kolom_pk
+// Validasi sisi server. Aturan: required|max:n|min:n|numeric|integer|date|in:a,b|unique:tabel,kolom,kolom_pk
 class Validator
 {
     private array $errors = [];
@@ -22,6 +22,7 @@ class Validator
                 $msg = match ($name) {
                     'max'     => mb_strlen($val) > (int)$arg ? "$label maksimal $arg karakter." : null,
                     'numeric' => !is_numeric($val) ? "$label harus berupa angka." : null,
+                    'integer' => !preg_match('/^\d+$/', $val) ? "$label harus berupa bilangan bulat." : null,
                     'min'     => $isNum ? (is_numeric($val) && (float)$val < (float)$arg ? "$label minimal $arg." : null)
                                         : (mb_strlen($val) < (int)$arg ? "$label minimal $arg karakter." : null),
                     'date'    => !self::tanggalValid($val) ? "$label tidak valid." : null,
