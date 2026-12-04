@@ -18,14 +18,15 @@ class PesananController extends Controller
     {
         $this->csrf();
         $data = [];
-        foreach (['mode_layanan', 'metode_pembayaran', 'nama_pelanggan', 'catatan'] as $k) $data[$k] = trim((string)($_POST[$k] ?? ''));
+        foreach (['mode_layanan', 'metode_pembayaran', 'nama_pelanggan', 'no_hp', 'catatan'] as $k) $data[$k] = trim((string)($_POST[$k] ?? ''));
 
         $v = Validator::make($data, [
             'mode_layanan'      => 'required|in:Dine In,Take Away',
             'metode_pembayaran' => 'required|in:Cash,QRIS',
             'nama_pelanggan'    => 'max:50',
+            'no_hp'             => 'max:15|digits',
             'catatan'           => 'max:255',
-        ], ['mode_layanan' => 'Mode layanan', 'metode_pembayaran' => 'Metode pembayaran', 'nama_pelanggan' => 'Nama pelanggan', 'catatan' => 'Catatan']);
+        ], ['mode_layanan' => 'Mode layanan', 'metode_pembayaran' => 'Metode pembayaran', 'nama_pelanggan' => 'Nama pelanggan', 'no_hp' => 'No HP', 'catatan' => 'Catatan']);
 
         // Setiap baris item divalidasi lewat Validator, baris yang tidak valid menghasilkan pesan galat
         $items = []; $galatItem = [];
@@ -69,7 +70,7 @@ class PesananController extends Controller
         }
         echo json_encode([
             'id' => (int)$h['id_pesanan'], 'tanggal' => $h['tanggal'], 'kasir' => $h['kasir'],
-            'pelanggan' => $h['nama_pelanggan'] ?: 'Umum', 'mode' => $h['mode_layanan'], 'bayar' => $h['metode_pembayaran'],
+            'pelanggan' => $h['nama_pelanggan'] ?: 'Umum', 'hp' => (string)($h['hp'] ?? ''), 'mode' => $h['mode_layanan'], 'bayar' => $h['metode_pembayaran'],
             'catatan' => (string)($h['catatan'] ?? ''), 'total' => rupiah($h['total']),
             'items' => array_map(fn($i) => [
                 'menu' => $i['nama_menu'], 'harga' => rupiah($i['harga_satuan']),

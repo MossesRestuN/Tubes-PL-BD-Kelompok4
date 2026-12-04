@@ -19,6 +19,11 @@
   <input type="text" name="nama_pelanggan" value="<?= e($old['nama_pelanggan'] ?? '') ?>">
   <?php if (isset($errors['nama_pelanggan'])): ?><div class="error"><?= e($errors['nama_pelanggan']) ?></div><?php endif; ?>
 
+  <label>No HP Pelanggan (opsional)</label>
+  <input type="text" name="no_hp" inputmode="numeric" value="<?= e($old['no_hp'] ?? '') ?>">
+  <small class="muted">Jika diisi, pelanggan tersimpan otomatis dan dikenali di pesanan berikutnya.</small>
+  <?php if (isset($errors['no_hp'])): ?><div class="error"><?= e($errors['no_hp']) ?></div><?php endif; ?>
+
   <label>Catatan (opsional)</label>
   <input type="text" name="catatan" value="<?= e($old['catatan'] ?? '') ?>">
   <?php if (isset($errors['catatan'])): ?><div class="error"><?= e($errors['catatan']) ?></div><?php endif; ?>

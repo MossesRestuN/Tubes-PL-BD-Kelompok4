@@ -5,6 +5,7 @@
 <div class="card">
 <table>
   <thead><tr>
+    <?php if (!empty($showId)): ?><th>ID</th><?php endif; ?>
     <?php foreach ($fields as $f): if (($f['type'] ?? '') === 'password') continue; ?><th><?= e($f['label']) ?></th><?php endforeach; ?>
     <?php if ($canWrite): ?><th>Aksi</th><?php endif; ?>
   </tr></thead>
@@ -12,6 +13,7 @@
   <?php if (!$rows): ?><tr><td colspan="9" class="muted">Belum ada data.</td></tr><?php endif; ?>
   <?php foreach ($rows as $r): ?>
     <tr>
+      <?php if (!empty($showId)): ?><td><?= (int)$r[$pk] ?></td><?php endif; ?>
       <?php foreach ($fields as $n => $f): if (($f['type'] ?? '') === 'password') continue; ?>
         <td><?php $fmt = $f['format'] ?? '';
           if ($fmt === 'rupiah') echo e(rupiah($r[$n]));

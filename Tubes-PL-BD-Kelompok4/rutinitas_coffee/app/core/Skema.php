@@ -1,11 +1,11 @@
 <?php
-// Menyesuaikan database lama ke skema terbaru (6 tabel: batch stok digabung ke riwayat_stok, status menu Kosong).
+// Menyesuaikan database lama ke skema terbaru (7 tabel: batch stok digabung ke riwayat_stok, status menu Kosong, tabel pelanggan, pesanan terhubung ke pelanggan).
 // Dijalankan sekali per sesi login dan aman diulang; database baru dari rutinitas_coffee.sql sudah sesuai.
 class Skema
 {
     public static function pastikan(): void
     {
-        if (!empty($_SESSION['skema_v4'])) return;
+        if (!empty($_SESSION['skema_v6'])) return;
 
         // Riwayat stok sekaligus menyimpan batch: baris 'awal' dan 'tambah' membawa sisa stok dan tanggal kadaluarsa
         $tabelBaru = !self::tabelAda('riwayat_stok');
@@ -45,7 +45,20 @@ class Skema
             Database::query("ALTER TABLE menu MODIFY status_ketersediaan ENUM('Tersedia','Kosong') NOT NULL DEFAULT 'Tersedia'");
         }
 
-        $_SESSION['skema_v4'] = true;
+        // Data pelanggan: no_hp dan nama_pelanggan boleh kosong (NULL)
+        Database::query("CREATE TABLE IF NOT EXISTS pelanggan (
+            id_pelanggan   INT AUTO_INCREMENT PRIMARY KEY,
+            no_hp          VARCHAR(15) NULL,
+            nama_pelanggan VARCHAR(50) NULL
+        )");
+
+        // Pesanan terhubung ke pelanggan (kosong jika pelanggan tidak mengisi No HP)
+        if (self::tipeKolom('pesanan', 'id_pelanggan') === null) {
+            Database::query('ALTER TABLE pesanan ADD COLUMN id_pelanggan INT NULL AFTER id_pengguna');
+            Database::query('ALTER TABLE pesanan ADD CONSTRAINT fk_pesanan_pelanggan FOREIGN KEY (id_pelanggan) REFERENCES pelanggan(id_pelanggan) ON DELETE SET NULL');
+        }
+
+        $_SESSION['skema_v6'] = true;
     }
 
     // Stok yang sudah ada dijadikan batch di riwayat_stok (dari tabel bahan_batch versi 7 tabel, atau dari bahan_baku untuk database yang lebih lama).

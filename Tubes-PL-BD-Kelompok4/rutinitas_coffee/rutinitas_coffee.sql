@@ -27,6 +27,13 @@ CREATE TABLE menu (
     status_ketersediaan ENUM('Tersedia','Kosong') NOT NULL DEFAULT 'Tersedia'
 );
 
+-- Data pelanggan: no_hp dan nama_pelanggan boleh kosong (NULL)
+CREATE TABLE pelanggan (
+    id_pelanggan   INT AUTO_INCREMENT PRIMARY KEY,
+    no_hp          VARCHAR(15) NULL,
+    nama_pelanggan VARCHAR(50) NULL
+);
+
 CREATE TABLE bahan_baku (
     id_bahan           INT AUTO_INCREMENT PRIMARY KEY,
     nama_bahan         VARCHAR(50) NOT NULL,
@@ -40,13 +47,15 @@ CREATE TABLE bahan_baku (
 CREATE TABLE pesanan (
     id_pesanan        INT AUTO_INCREMENT PRIMARY KEY,
     id_pengguna       INT NOT NULL,
+    id_pelanggan      INT NULL,
     nama_pelanggan    VARCHAR(50) NULL,
     tanggal           DATETIME NOT NULL,
     mode_layanan      ENUM('Dine In','Take Away') NOT NULL,
     metode_pembayaran ENUM('Cash','QRIS') NOT NULL,
     total             DECIMAL(12,2) NOT NULL DEFAULT 0,
     catatan           VARCHAR(255) NULL,
-    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+    FOREIGN KEY (id_pengguna)  REFERENCES pengguna(id_pengguna)   ON DELETE RESTRICT,
+    FOREIGN KEY (id_pelanggan) REFERENCES pelanggan(id_pelanggan) ON DELETE SET NULL
 );
 
 CREATE TABLE detail_pesanan (
@@ -91,15 +100,21 @@ INSERT INTO menu (nama_menu, kategori, harga, status_ketersediaan) VALUES
 ('Berry Coffee',        'Coffee',     18000, 'Tersedia'),
 ('Chocolate',           'Non-Coffee', 16000, 'Tersedia');
 
+INSERT INTO pelanggan (no_hp, nama_pelanggan) VALUES
+('081234567890', 'Melin'),
+('081298765432', 'Farhan'),
+(NULL,           'Dina'),
+('085211223344', NULL);
+
 INSERT INTO bahan_baku (nama_bahan, kategori, stok, stok_minimum, satuan, vendor) VALUES
 ('Espresso Blend Beans', 'Biji Kopi', 5, 2,  'Kg',       'Supplier A'),
 ('Fresh Milk',           'Susu',      8, 10, 'Kotak 1L', 'Supplier B'),
 ('Sirup Butterscotch',   'Sirup',     2, 1,  'Botol',    'Supplier C');
 
 -- Contoh pesanan (tanggal hari ini agar dashboard dan laporan langsung terisi)
-INSERT INTO pesanan (id_pengguna, nama_pelanggan, tanggal, mode_layanan, metode_pembayaran, total) VALUES
-(3, 'Melin',  NOW(), 'Dine In',   'QRIS', 18000),
-(3, 'Farhan', NOW(), 'Take Away', 'QRIS', 30000);
+INSERT INTO pesanan (id_pengguna, id_pelanggan, nama_pelanggan, tanggal, mode_layanan, metode_pembayaran, total) VALUES
+(3, 1, 'Melin',  NOW(), 'Dine In',   'QRIS', 18000),
+(3, 2, 'Farhan', NOW(), 'Take Away', 'QRIS', 30000);
 
 INSERT INTO detail_pesanan (id_pesanan, id_menu, jumlah, harga_satuan, subtotal) VALUES
 (1, 1, 1, 18000, 18000),

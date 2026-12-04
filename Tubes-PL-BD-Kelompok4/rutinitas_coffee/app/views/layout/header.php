@@ -16,6 +16,7 @@
         ['dashboard', 'Dashboard',  'gauge', $semua],
         ['pesanan',   'Pesanan',    'list',  $semua],
         ['menu',      'Menu',       'cup',   $semua],
+        ['pelanggan', 'Pelanggan',  'user',  $semua],
         ['bahan',     'Bahan Baku', 'box',   $semua],
         ['laporan',   'Laporan',    'book',  ['manajer', 'owner']],
         ['pengguna',  'Pengguna',   'user',  ['owner']],

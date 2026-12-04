@@ -8,8 +8,9 @@ class Pesanan extends Model
     private function denganKasir(): QueryBuilder
     {
         return QueryBuilder::table('pesanan', 'p')
-            ->select(['p.*', 'u.nama AS kasir'])
-            ->join('pengguna u', 'u.id_pengguna', 'p.id_pengguna');
+            ->select(['p.*', 'u.nama AS kasir', 'g.no_hp AS hp'])
+            ->join('pengguna u', 'u.id_pengguna', 'p.id_pengguna')
+            ->leftJoin('pelanggan g', 'g.id_pelanggan', 'p.id_pelanggan');
     }
 
     public function daftar(?int $userId): array
@@ -43,9 +44,25 @@ class Pesanan extends Model
                 $menus[$idMenu] = $m;
                 $total += (float)$m['harga'] * $qty;
             }
+            // Pelanggan dicari lewat No HP. Jika belum ada, dibuat otomatis.
+            // Tanpa No HP, nama hanya tersimpan di pesanan (id_pelanggan kosong).
+            $nama = $h['nama_pelanggan'] !== '' ? $h['nama_pelanggan'] : null;
+            $idPelanggan = null;
+            $hp = $h['no_hp'] ?? '';
+            if ($hp !== '') {
+                $pel = QueryBuilder::table('pelanggan')->where('no_hp', '=', $hp)->first();
+                if ($pel) {
+                    $idPelanggan = (int)$pel['id_pelanggan'];
+                    if ($nama === null) $nama = $pel['nama_pelanggan'];
+                    elseif ($pel['nama_pelanggan'] === null) QueryBuilder::table('pelanggan')->where('id_pelanggan', '=', $idPelanggan)->update(['nama_pelanggan' => $nama]);
+                } else {
+                    $idPelanggan = QueryBuilder::table('pelanggan')->insert(['no_hp' => $hp, 'nama_pelanggan' => $nama]);
+                }
+            }
             $id = QueryBuilder::table('pesanan')->insert([
                 'id_pengguna'       => $h['id_pengguna'],
-                'nama_pelanggan'    => $h['nama_pelanggan'] !== '' ? $h['nama_pelanggan'] : null,
+                'id_pelanggan'      => $idPelanggan,
+                'nama_pelanggan'    => $nama,
                 'tanggal'           => date('Y-m-d H:i:s'),
                 'mode_layanan'      => $h['mode_layanan'],
                 'metode_pembayaran' => $h['metode_pembayaran'],

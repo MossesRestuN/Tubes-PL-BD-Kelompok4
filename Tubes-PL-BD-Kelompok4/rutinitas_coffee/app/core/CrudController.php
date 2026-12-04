@@ -6,6 +6,7 @@ abstract class CrudController extends Controller
     protected string $title;
     protected array $readRoles  = ['karyawan', 'manajer', 'owner'];
     protected array $writeRoles = ['manajer', 'owner'];
+    protected bool $showId = false; // tampilkan kolom ID di daftar bila true
 
     abstract protected function model(): Model;
     abstract protected function fields(): array;
@@ -32,7 +33,7 @@ abstract class CrudController extends Controller
         $this->view('crud/index', [
             'title' => $this->title, 'slug' => $this->slug, 'fields' => $this->fields(),
             'rows' => $this->model()->all(), 'pk' => $this->model()->pk(),
-            'canWrite' => Auth::can($this->writeRoles),
+            'canWrite' => Auth::can($this->writeRoles), 'showId' => $this->showId,
         ]);
     }
 

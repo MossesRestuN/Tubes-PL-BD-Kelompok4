@@ -48,8 +48,7 @@
     t.append(tb);
     const tf = el('tfoot'), fr = el('tr'), th = el('th', 'Total'); th.colSpan = 3; fr.append(th, el('th', d.total)); tf.append(fr); t.append(tf);
     const info = el('div');
-    info.append(baris('Waktu', d.tanggal), baris('Kasir', d.kasir), baris('Pelanggan', d.pelanggan), baris('Mode', d.mode), baris('Bayar', d.bayar));
-    if (d.catatan) info.append(baris('Catatan', d.catatan));
+    info.append(baris('Waktu', d.tanggal), baris('Kasir', d.kasir), baris('Pelanggan', d.pelanggan), ...(d.hp ? [baris('No HP', d.hp)] : []), baris('Mode', d.mode), baris('Bayar', d.bayar));    if (d.catatan) info.append(baris('Catatan', d.catatan));
     info.style.marginBottom = '12px';
     body.replaceChildren(info, t);
   }
