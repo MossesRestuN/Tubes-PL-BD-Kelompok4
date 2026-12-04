@@ -55,7 +55,7 @@ class QueryBuilder
         $p = preg_split('/\s+/', trim($tabel));
         if (count($p) > 2) throw new InvalidArgumentException('Format tabel join tidak valid');
         $this->joins[] = " $tipe JOIN " . self::ident($p[0]) . (isset($p[1]) ? ' ' . self::ident($p[1]) : '')
-                       . ' ON ' . self::kolom($kiri) . ' = ' . self::kolom($kanan);
+            . ' ON ' . self::kolom($kiri) . ' = ' . self::kolom($kanan);
         return $this;
     }
 
