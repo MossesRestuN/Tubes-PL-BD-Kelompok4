@@ -8,7 +8,8 @@ class Database
     {
         if (self::$pdo === null) {
             $d = (require ROOT . '/config/config.php')['db'];
-            $dsn = "mysql:host={$d['host']};dbname={$d['name']};charset={$d['charset']}";
+            $dsn = "mysql:host={$d['host']};dbname={$d['name']};
+            charset={$d['charset']}";
             try {
                 self::$pdo = new PDO($dsn, $d['user'], $d['pass'], [
                     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
